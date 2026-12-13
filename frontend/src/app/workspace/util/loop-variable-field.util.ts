@@ -123,7 +123,7 @@ export function unknownReferenceWarning(names: ReadonlyArray<string>): (value: u
     if (name === undefined || names.includes(name)) {
       return undefined;
     }
-    return `${value} is not a variable of an enclosing block; the run will fail if no Loop Start sets it`;
+    return `${value} is not a variable of an enclosing block; the run will fail if no LoopStart sets it`;
   };
 }
 

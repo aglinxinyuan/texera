@@ -518,6 +518,12 @@ class Operator(ABC):
             self.__internal_loop_variable_conflicts or {},
         )
 
+    @property
+    @overrides.final
+    def control_variable(self) -> Mapping[str, Any]:
+        """Paper alias for ``loop_variables``."""
+        return self.loop_variables
+
     @overrides.final
     def register_state(self, state: State, loop_counter: int = 0) -> None:
         """
@@ -937,7 +943,8 @@ class TableOperator(TupleOperatorV2):
 # base URI is setup config, not state (see ``loopStartPortUris`` on the
 # ``InitializeExecutorRequest`` proto).
 _TABLE_KEY = "table"
-_RESERVED_STATE_KEYS: frozenset = frozenset({_TABLE_KEY})
+_DATA_KEY = "D"
+_RESERVED_STATE_KEYS: frozenset = frozenset({_TABLE_KEY, _DATA_KEY})
 
 # The name under which a Loop Start's state lists the loop's own variables, the
 # names it sends. Body operators may add names to the loop's state, so the Loop
@@ -976,7 +983,7 @@ def _eval_loop_expr(expr: str, state: State, table: Optional[Table]):
     ``all(x > threshold for x in items)``. The namespace is discarded, so the
     ``__builtins__`` that ``eval`` injects into it does not matter here.
     """
-    namespace = {**state, _TABLE_KEY: table}
+    namespace = {**state, _TABLE_KEY: table, _DATA_KEY: table}
     return eval(expr, namespace)
 
 
@@ -1089,8 +1096,9 @@ class LoopStartOperator(TableOperator):
         # that starts and ends with two underscores (without_definitions). The
         # state lists the names it sends under LOOP_VARIABLES, so the Loop End
         # can tell them from the names a body operator adds.
-        if _TABLE_KEY in self.state:
-            raise _reserved_name_error(_TABLE_KEY)
+        for reserved in (_TABLE_KEY, _DATA_KEY):
+            if reserved in self.state:
+                raise _reserved_name_error(reserved)
         variables = without_definitions(self.state)
         variables[LOOP_VARIABLES] = sorted(variables)
         return variables
@@ -1177,7 +1185,9 @@ class LoopEndOperator(TableOperator):
         # Take it: a later iteration that never got a table must raise above
         # rather than silently run the update against the previous one.
         self._attached_table = None
-        namespace = _RecordingNamespace({**state, _TABLE_KEY: input_table})
+        namespace = _RecordingNamespace(
+            {**state, _TABLE_KEY: input_table, _DATA_KEY: input_table}
+        )
         before = dict(namespace)
         # Pass the namespace as exec globals (not a locals-only mapping) so a
         # comprehension / generator expression / lambda in the user's `update`
@@ -1186,11 +1196,12 @@ class LoopEndOperator(TableOperator):
         # into that globals dict; drop it so it does not leak into self.state.
         exec(update_code, namespace)
         namespace.pop("__builtins__", None)
-        # `table` is runtime-owned; a user `update` that rebinds (or deletes)
-        # it (a loop variable named `table`) would be silently dropped by the
-        # strip below, so flag the collision instead.
-        if namespace.get(_TABLE_KEY) is not input_table:
-            raise _reserved_name_error(_TABLE_KEY)
+        # `table` and `D` are runtime-owned; a user `update` that rebinds (or
+        # deletes) either would be silently dropped by the strip below, so flag
+        # the collision instead.
+        for reserved in (_TABLE_KEY, _DATA_KEY):
+            if namespace.get(reserved) is not input_table:
+                raise _reserved_name_error(reserved)
         self._loop_table = input_table
         # The names the update bound at top level as it ran: each name a
         # top-level statement stored to, also when it stored the object the

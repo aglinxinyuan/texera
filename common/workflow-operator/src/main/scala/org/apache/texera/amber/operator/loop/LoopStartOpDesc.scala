@@ -26,17 +26,17 @@ import org.apache.texera.amber.pybuilder.PythonTemplateBuilder.PythonTemplateBui
 
 class LoopStartOpDesc extends LoopOpDesc {
   @JsonProperty(required = true, defaultValue = "i = 0")
-  @JsonSchemaTitle("Initialization")
+  @JsonSchemaTitle("init()")
   var initialization: EncodableString = ""
 
-  @JsonProperty(required = true, defaultValue = "table.iloc[i]")
-  @JsonSchemaTitle("Output")
+  @JsonProperty(required = true, defaultValue = "D.iloc[i]")
+  @JsonSchemaTitle("provideData()")
   var output: EncodableString = ""
 
-  override protected def operatorName: String = "Loop Start"
+  override protected def operatorName: String = "LoopStart"
 
   override protected def operatorDescription: String =
-    "Begin a loop that iterates over rows of the input table; pairs with Loop End."
+    "Begin a loop that iterates over the input table D; pairs with LoopEnd."
 
   // Jump target. The scheduler ships the input port's base URI to workers
   // so they can locate the loop input and its separate checkpoint.

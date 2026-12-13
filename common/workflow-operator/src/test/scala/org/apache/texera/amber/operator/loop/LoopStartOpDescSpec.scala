@@ -35,7 +35,7 @@ class LoopStartOpDescSpec extends AnyFlatSpec with LoopOpDescSpecMixin {
 
   "LoopStartOpDesc.operatorInfo" should "advertise the user-friendly name and Control group" in {
     val info = desc().operatorInfo
-    info.userFriendlyName shouldBe "Loop Start"
+    info.userFriendlyName shouldBe "LoopStart"
     info.operatorGroupName shouldBe OperatorGroupConstants.CONTROL_GROUP
     info.operatorDescription should include("loop")
   }

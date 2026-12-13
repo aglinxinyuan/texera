@@ -137,7 +137,7 @@ describe("unknownReferenceWarning", () => {
 
   it("names the undeclared variable and what it means for the run", () => {
     expect(warn("$foo")).toBe(
-      "$foo is not a variable of an enclosing block; the run will fail if no Loop Start sets it"
+      "$foo is not a variable of an enclosing block; the run will fail if no LoopStart sets it"
     );
   });
 
@@ -152,7 +152,7 @@ describe("unknownReferenceWarning", () => {
 
   it("warns about every reference when no variable is declared", () => {
     expect(unknownReferenceWarning([])("$K")).toBe(
-      "$K is not a variable of an enclosing block; the run will fail if no Loop Start sets it"
+      "$K is not a variable of an enclosing block; the run will fail if no LoopStart sets it"
     );
   });
 });

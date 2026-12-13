@@ -537,7 +537,7 @@ class TestReservedStateKeysConstant:
         # reserved -- they ride the StateFrame envelope and never touch user
         # state. Neither is "output": loop expressions are eval'd directly,
         # so it is an ordinary user variable.
-        assert _RESERVED_STATE_KEYS == frozenset({"table"})
+        assert _RESERVED_STATE_KEYS == frozenset({"table", "D"})
         assert isinstance(_RESERVED_STATE_KEYS, frozenset)
 
 
@@ -571,6 +571,40 @@ class TestReservedNameCollision:
         incoming = State({"i": 1})
         with pytest.raises(ValueError, match="'table' is reserved by the loop runtime"):
             op.process_state(incoming, port=0)
+
+    def test_loop_start_raises_when_user_variable_named_D(self):
+        op = _StubLoopStart(initialization="D = 1")
+        op.open()
+        with pytest.raises(ValueError, match="'D' is reserved by the loop runtime"):
+            op.produce_state_on_finish(port=0)
+
+    def test_loop_end_raises_when_update_rebinds_D(self):
+        op = _StubLoopEnd(update="D = 1")
+        op.attach_loop_table(_one_row_table())
+        with pytest.raises(ValueError, match="'D' is reserved by the loop runtime"):
+            op.process_state(State({"i": 1}), port=0)
+
+    def test_paper_aliases_D_and_control_variable_work_end_to_end(self):
+        t = Table([Tuple({"v": 10}), Tuple({"v": 20})])
+        start = _StubLoopStart(initialization="i = 0", output_expr="D.iloc[i]")
+        start.open()
+        out = start.eval_output("D.iloc[i]", t)
+        assert out["v"] == 10
+        produced = start.produce_state_on_finish(port=0)
+        assert "D" not in produced
+        assert "table" not in produced
+
+        end = _StubLoopEnd(update="i += 1; n = len(D)", condition_expr="i < len(D)")
+        end.attach_loop_table(t)
+        end.process_state(State({"i": 0}), port=0)
+        assert end.state["i"] == 1
+        assert end.state["n"] == 2
+        assert "D" not in end.state
+        assert end.condition() is True
+
+        start.register_state(State({"K": 3}))
+        assert start.control_variable["K"] == 3
+        assert dict(start.control_variable) == dict(start.loop_variables)
 
 
 class TestLoopExpressionScoping:

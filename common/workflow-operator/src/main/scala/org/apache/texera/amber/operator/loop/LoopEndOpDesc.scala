@@ -26,17 +26,17 @@ import org.apache.texera.amber.pybuilder.PythonTemplateBuilder.PythonTemplateBui
 
 class LoopEndOpDesc extends LoopOpDesc {
   @JsonProperty(required = true, defaultValue = "i += 1")
-  @JsonSchemaTitle("Update")
+  @JsonSchemaTitle("update()")
   var update: EncodableString = ""
 
-  @JsonProperty(required = true, defaultValue = "i < len(table)")
-  @JsonSchemaTitle("Condition")
+  @JsonProperty(required = true, defaultValue = "i < len(D)")
+  @JsonSchemaTitle("checkCondition()")
   var condition: EncodableString = ""
 
-  override protected def operatorName: String = "Loop End"
+  override protected def operatorName: String = "LoopEnd"
 
   override protected def operatorDescription: String =
-    "Close a loop body and decide whether to iterate again based on a condition; pairs with Loop Start."
+    "Close a loop body and decide whether to iterate again with checkCondition(); pairs with LoopStart."
 
   override protected def reuseStorage: Boolean = true
 
