@@ -16,6 +16,7 @@
 # under the License.
 
 import inspect
+import json
 import math
 import overrides
 import pandas
@@ -1029,6 +1030,25 @@ class _RecordingNamespace(dict):
 _UNBOUND = object()
 
 
+def _format_trace_vars(values: Mapping[str, Any]) -> dict:
+    """Compact scalar preview of user loop variables for live canvas trace overlays."""
+    out: dict = {}
+    for name, val in values.items():
+        if name in _RESERVED_STATE_KEYS or (
+            name.startswith("__") and name.endswith("__")
+        ):
+            continue
+        if isinstance(val, bool):
+            out[name] = val
+        elif isinstance(val, int):
+            out[name] = val
+        elif isinstance(val, float):
+            out[name] = round(val, 2)
+        elif isinstance(val, str) and len(val) <= 24:
+            out[name] = val
+    return out
+
+
 class LoopStartOperator(TableOperator):
     """Base class for the runtime side of a Loop Start operator.
 
@@ -1101,6 +1121,12 @@ class LoopStartOperator(TableOperator):
                 raise _reserved_name_error(reserved)
         variables = without_definitions(self.state)
         variables[LOOP_VARIABLES] = sorted(variables)
+        trace_vars = _format_trace_vars(variables)
+        if trace_vars:
+            print(
+                f"[WAFFLE_TRACE] start {json.dumps(trace_vars, sort_keys=True)}",
+                flush=True,
+            )
         return variables
 
 
@@ -1225,7 +1251,13 @@ class LoopEndOperator(TableOperator):
         # loop variables that don't exist yet (which would raise NameError).
         if self._loop_table is None:
             return False
-        return _eval_loop_expr(condition_expr, self.state, self._loop_table)
+        keep_going = bool(_eval_loop_expr(condition_expr, self.state, self._loop_table))
+        trace_vars = _format_trace_vars(self.state)
+        print(
+            f"[WAFFLE_TRACE] end {json.dumps({'vars': trace_vars, 'repeat': keep_going}, sort_keys=True)}",
+            flush=True,
+        )
+        return keep_going
 
     @abstractmethod
     def condition(self) -> bool:

@@ -28,6 +28,8 @@ import { fromJointPaperEvent, JointUIService, linkPathStrokeColor } from "../../
 import { Validation, ValidationWorkflowService } from "../../service/validation/validation-workflow.service";
 import { WorkflowActionService } from "../../service/workflow-graph/model/workflow-action.service";
 import { WorkflowStatusService } from "../../service/workflow-status/workflow-status.service";
+import { WorkflowConsoleService } from "../../service/workflow-console/workflow-console.service";
+import { computeLoopBadges } from "../../util/loop-trace.util";
 import {
   formatMetricForView,
   HeatmapView,
@@ -201,7 +203,8 @@ export class WorkflowEditorComponent implements OnInit, AfterViewInit, OnDestroy
     private elementRef: ElementRef,
     private config: GuiConfigService,
     private agentService: AgentService,
-    private jupyterPanelService: JupyterPanelService
+    private jupyterPanelService: JupyterPanelService,
+    private workflowConsoleService: WorkflowConsoleService
   ) {
     this.wrapper = this.workflowActionService.getJointGraphWrapper();
   }
@@ -276,6 +279,7 @@ export class WorkflowEditorComponent implements OnInit, AfterViewInit, OnDestroy
     this.handlePortHighlightEvent();
     this.registerPortDisplayNameChangeHandler();
     this.handleOperatorStatusUpdate();
+    this.handleLoopTraceOverlay();
     this.handleHeatmapOverlay();
     this.handleHeatmapHover();
     this.handleResultPreviewHover();
@@ -483,6 +487,39 @@ export class WorkflowEditorComponent implements OnInit, AfterViewInit, OnDestroy
           operator.operatorID,
           this.validationWorkflowService.validateOperator(operator.operatorID)
         );
+      });
+  }
+
+  private handleLoopTraceOverlay(): void {
+    const refreshBadges = () => {
+      const graph = this.workflowActionService.getTexeraGraph();
+      const operators = graph.getAllOperators();
+      const links = graph.getAllLinks();
+      const events = this.workflowConsoleService.getAllConsoleMessages().map(({ operatorId, message }) => ({
+        operatorId,
+        message: message.message,
+      }));
+      const badges = computeLoopBadges(operators, links, events);
+      operators.forEach(op => {
+        this.jointUIService.changeOperatorLoopBadge(this.paper, op.operatorID, badges.get(op.operatorID));
+      });
+    };
+
+    this.workflowConsoleService
+      .getConsoleMessageUpdateStream()
+      .pipe(untilDestroyed(this))
+      .subscribe(() => refreshBadges());
+
+    this.executeWorkflowService
+      .getExecutionStateStream()
+      .pipe(untilDestroyed(this))
+      .subscribe(event => {
+        if (event.current.state === ExecutionState.Initializing) {
+          this.workflowActionService
+            .getTexeraGraph()
+            .getAllOperatorIDs()
+            .forEach(operatorID => this.jointUIService.changeOperatorLoopBadge(this.paper, operatorID, undefined));
+        }
       });
   }
 

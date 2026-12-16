@@ -27,6 +27,7 @@ import { fromEventPattern, Observable } from "rxjs";
 import { Coeditor } from "../../../common/type/user";
 import { OperatorResultCacheStatus } from "../../types/workflow-websocket.interface";
 import { HEATMAP_NO_DATA_COLOR, scoreToColor } from "../heatmap/heatmap-color";
+import { OperatorLoopBadge } from "../../util/loop-trace.util";
 
 /**
  * Defines the SVG path for the delete button
@@ -131,6 +132,8 @@ export const operatorStateClass = "texera-operator-state";
 export const operatorCoeditorEditingClass = "texera-operator-coeditor-editing";
 export const operatorCoeditorChangedPropertyClass = "texera-operator-coeditor-changed-property";
 export const operatorAgentActionProgressClass = "texera-operator-agent-action-progress";
+export const operatorLoopBadgeBgClass = "texera-operator-loop-badge-bg";
+export const operatorLoopBadgeTextClass = "texera-operator-loop-badge-text";
 
 const operatorIconClass = "texera-operator-icon";
 export const operatorNameClass = "texera-operator-name";
@@ -160,6 +163,8 @@ class TexeraCustomJointElement extends joint.shapes.devs.Model {
       <text class="${operatorCoeditorEditingClass}"></text>
       <text class="${operatorCoeditorChangedPropertyClass}"></text>
       <text class="${operatorAgentActionProgressClass}"></text>
+      <rect class="${operatorLoopBadgeBgClass}"></rect>
+      <text class="${operatorLoopBadgeTextClass}"></text>
       <image class="${operatorViewResultIconClass}"></image>
       <image class="${operatorReuseCacheIconClass}"></image>
       <text class="${operatorCoeditorEditingClass}"></text>
@@ -499,6 +504,54 @@ export class JointUIService {
     });
   }
 
+  public changeOperatorLoopBadge(
+    jointPaper: joint.dia.Paper,
+    operatorID: string,
+    badge: OperatorLoopBadge | undefined
+  ): void {
+    const model = jointPaper.getModelById(operatorID);
+    if (!model) {
+      return;
+    }
+    if (!badge || !badge.label) {
+      model.attr({
+        [`.${operatorLoopBadgeBgClass}`]: { visibility: "hidden" },
+        [`.${operatorLoopBadgeTextClass}`]: { text: "", visibility: "hidden" },
+      });
+      return;
+    }
+    const palette =
+      badge.tone === "error"
+        ? { fill: "#FDECEA", stroke: "#C62828", text: "#9A1B1B" }
+        : badge.tone === "done"
+          ? { fill: "#EAF7EE", stroke: "#1E7E34", text: "#145A24" }
+          : { fill: "#E8F2FA", stroke: "#145488", text: "#145488" };
+    const width = Math.max(46, Math.round(badge.label.length * 6.4 + 14));
+    const x = Math.round((JointUIService.DEFAULT_OPERATOR_WIDTH - width) / 2);
+    model.attr({
+      [`.${operatorLoopBadgeBgClass}`]: {
+        visibility: "visible",
+        width,
+        height: 18,
+        x,
+        y: -40,
+        rx: 9,
+        ry: 9,
+        fill: palette.fill,
+        stroke: palette.stroke,
+        "stroke-width": "1.2",
+      },
+      [`.${operatorLoopBadgeTextClass}`]: {
+        visibility: "visible",
+        text: badge.label,
+        fill: palette.text,
+        "ref-x": 0.5,
+        "ref-y": -31,
+        ref: "rect.body",
+      },
+    });
+  }
+
   /**
    * This method will change the operator's color based on the validation status
    *  valid  : default color
@@ -804,6 +857,32 @@ export class JointUIService {
         visibility: "hidden",
         "ref-x": 0.5,
         "ref-y": 95,
+        ref: "rect.body",
+        "text-anchor": "middle",
+        "x-alignment": "middle",
+        "y-alignment": "middle",
+      },
+      [`.${operatorLoopBadgeBgClass}`]: {
+        visibility: "hidden",
+        width: 48,
+        height: 18,
+        x: 6,
+        y: -40,
+        rx: 9,
+        ry: 9,
+        fill: "#E8F2FA",
+        stroke: "#145488",
+        "stroke-width": "1.2",
+      },
+      [`.${operatorLoopBadgeTextClass}`]: {
+        text: "",
+        fill: "#145488",
+        "font-size": "10px",
+        "font-weight": "600",
+        "font-family": "'Inter', 'Segoe UI', -apple-system, sans-serif",
+        visibility: "hidden",
+        "ref-x": 0.5,
+        "ref-y": -31,
         ref: "rect.body",
         "text-anchor": "middle",
         "x-alignment": "middle",
