@@ -57,9 +57,11 @@ import {
 import {
   createGetOperatorSchemaTool,
   createListOperatorTypesTool,
+  LOOP_OPERATOR_TYPES,
   TOOL_NAME_GET_OPERATOR_SCHEMA,
   TOOL_NAME_LIST_OPERATOR_TYPES,
 } from "./tools/operator-tools";
+import { env } from "../config/env";
 import { unexecutedToolCallsMessage } from "./util/context-utils";
 import { compileWorkflowAsync } from "../api/compile-api";
 import { createLogger } from "../logger";
@@ -212,6 +214,8 @@ export class TexeraAgent {
 
     this.settings = {
       ...DEFAULT_AGENT_SETTINGS,
+      disabledTools: new Set(DEFAULT_AGENT_SETTINGS.disabledTools),
+      disabledOperatorTypes: new Set(env.DISABLE_LOOP_OPERATORS ? LOOP_OPERATOR_TYPES : []),
       systemPrompt: this.systemPrompt,
     };
 
@@ -249,8 +253,12 @@ export class TexeraAgent {
   }
 
   private createTools(): Record<string, any> {
+    const isExcludedOperatorType = (type: string) => this.settings.disabledOperatorTypes.has(type);
     const operatorSchemas = new Map<string, any>();
     for (const type of Object.keys(this.metadataStore.getAllOperatorTypes())) {
+      if (isExcludedOperatorType(type)) {
+        continue;
+      }
       const jsonSchema = this.metadataStore.getSchema(type);
       const additionalMetadata = this.metadataStore.getAdditionalMetadata(type);
       if (jsonSchema) {
@@ -303,8 +311,8 @@ export class TexeraAgent {
     const tools: Record<string, any> = {
       [TOOL_NAME_GET_WORKFLOW]: createGetWorkflowTool(readContext),
       [TOOL_NAME_GET_OPERATOR_RESULT]: createGetOperatorResultTool(readContext),
-      [TOOL_NAME_LIST_OPERATOR_TYPES]: createListOperatorTypesTool(this.metadataStore),
-      [TOOL_NAME_GET_OPERATOR_SCHEMA]: createGetOperatorSchemaTool(this.metadataStore),
+      [TOOL_NAME_LIST_OPERATOR_TYPES]: createListOperatorTypesTool(this.metadataStore, isExcludedOperatorType),
+      [TOOL_NAME_GET_OPERATOR_SCHEMA]: createGetOperatorSchemaTool(this.metadataStore, isExcludedOperatorType),
       [TOOL_NAME_DELETE_OPERATOR]: createDeleteOperatorTool(this.workflowState, context),
       [TOOL_NAME_ADD_OPERATOR]: createAddOperatorTool(this.workflowState, operatorSchemas, context),
       [TOOL_NAME_MODIFY_OPERATOR]: createModifyOperatorTool(this.workflowState, context),
@@ -487,6 +495,7 @@ export class TexeraAgent {
     toolTimeoutMs?: number;
     executionTimeoutMs?: number;
     disabledTools?: Set<string>;
+    disabledOperatorTypes?: Set<string>;
     maxSteps?: number;
   }): void {
     if (updates.maxOperatorResultCharLimit !== undefined) {
@@ -506,6 +515,9 @@ export class TexeraAgent {
     }
     if (updates.disabledTools !== undefined) {
       this.settings.disabledTools = updates.disabledTools;
+    }
+    if (updates.disabledOperatorTypes !== undefined) {
+      this.settings.disabledOperatorTypes = updates.disabledOperatorTypes;
     }
     if (updates.maxSteps !== undefined) {
       this.settings.maxSteps = Math.max(1, Math.trunc(updates.maxSteps));

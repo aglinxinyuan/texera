@@ -74,6 +74,30 @@ describe("list_operator_types", () => {
     );
   });
 
+  test("omits operator types excluded by the catalog filter", async () => {
+    const store = metadata();
+    store.loadFromMetadata({
+      operators: [
+        schema("LoopStart", "LoopStart", "Control Flow", "Begin a WAFFLE loop"),
+        schema("LoopEnd", "LoopEnd", "Control Flow", "End a WAFFLE loop"),
+      ],
+      groups: [],
+    });
+    const hidden = new Set(["LoopStart", "LoopEnd"]);
+    expect(
+      await run(
+        createListOperatorTypesTool(store, type => hidden.has(type)),
+        {}
+      )
+    ).toBe(
+      [
+        "Aggregate: Calculate aggregates by group",
+        "HashJoin: Join two inputs on a key",
+        "Sort: Sort rows by columns",
+      ].join("\n")
+    );
+  });
+
   test("answers with an error when no operator type is loaded", async () => {
     // An error result, as every other tool gives, not a thrown error.
     expect(await run(createListOperatorTypesTool(new WorkflowSystemMetadata()), {})).toBe(
@@ -99,6 +123,18 @@ describe("get_operator_schema", () => {
   ])("refuses %s, naming it and the tool that lists the types", async (_, operatorTypes, refused) => {
     expect(await run(get, { operatorTypes })).toBe(
       `[ERROR] No such operator types: ${refused}. list_operator_types names the types that exist.`
+    );
+  });
+
+  test("refuses excluded operator types as unknown", async () => {
+    const store = metadata();
+    store.loadFromMetadata({
+      operators: [schema("LoopStart", "LoopStart", "Control Flow", "Begin a WAFFLE loop")],
+      groups: [],
+    });
+    const filteredGet = createGetOperatorSchemaTool(store, type => type === "LoopStart");
+    expect(await run(filteredGet, { operatorTypes: ["Sort", "LoopStart"] })).toBe(
+      "[ERROR] No such operator types: LoopStart. list_operator_types names the types that exist."
     );
   });
 

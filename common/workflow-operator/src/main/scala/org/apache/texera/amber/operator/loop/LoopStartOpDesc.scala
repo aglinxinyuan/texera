@@ -36,7 +36,7 @@ class LoopStartOpDesc extends LoopOpDesc {
   override protected def operatorName: String = "LoopStart"
 
   override protected def operatorDescription: String =
-    "Begin a loop that iterates over the input table D; pairs with LoopEnd."
+    "Begin a visual loop block (fixed or adaptive parameter sweep) paired with LoopEnd. init() initializes persistent loop variables (read inside body Python UDFs via self.control_variable['name']) and provideData() selects each trial's input table from D (use D to replay all rows each trial)."
 
   // Jump target. The scheduler ships the input port's base URI to workers
   // so they can locate the loop input and its separate checkpoint.

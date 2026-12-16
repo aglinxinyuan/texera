@@ -28,6 +28,7 @@ import { createErrorResult } from "./tools-utility";
 
 export const TOOL_NAME_LIST_OPERATOR_TYPES = "list_operator_types";
 export const TOOL_NAME_GET_OPERATOR_SCHEMA = "get_operator_schema";
+export const LOOP_OPERATOR_TYPES: readonly string[] = ["LoopStart", "LoopEnd"];
 
 /**
  * The most types one `get_operator_schema` call takes. Its result stays in the conversation and is
@@ -36,14 +37,17 @@ export const TOOL_NAME_GET_OPERATOR_SCHEMA = "get_operator_schema";
  */
 export const MAX_OPERATOR_TYPES_PER_LOOKUP = 20;
 
-export function createListOperatorTypesTool(metadataStore: WorkflowSystemMetadata) {
+export function createListOperatorTypesTool(
+  metadataStore: WorkflowSystemMetadata,
+  isExcluded: (operatorType: string) => boolean = () => false
+) {
   return tool({
     description:
       "List every operator type, one per line, with what it does. Call it once, before you first choose " +
       "operators in this conversation.",
     inputSchema: z.object({}),
     execute: async () => {
-      const types = Object.entries(metadataStore.getAllOperatorTypes());
+      const types = Object.entries(metadataStore.getAllOperatorTypes()).filter(([type]) => !isExcluded(type));
       if (types.length === 0) return createErrorResult("No operator types are loaded.");
       return types
         .sort(([a], [b]) => a.localeCompare(b))
@@ -53,7 +57,10 @@ export function createListOperatorTypesTool(metadataStore: WorkflowSystemMetadat
   });
 }
 
-export function createGetOperatorSchemaTool(metadataStore: WorkflowSystemMetadata) {
+export function createGetOperatorSchemaTool(
+  metadataStore: WorkflowSystemMetadata,
+  isExcluded: (operatorType: string) => boolean = () => false
+) {
   return tool({
     description:
       "Get the properties of one or more operator types: which are required, and each one's type, allowed " +
@@ -73,7 +80,7 @@ export function createGetOperatorSchemaTool(metadataStore: WorkflowSystemMetadat
         ),
     }),
     execute: async ({ operatorTypes }) => {
-      const unknown = operatorTypes.filter(type => metadataStore.getSchema(type) === undefined);
+      const unknown = operatorTypes.filter(type => isExcluded(type) || metadataStore.getSchema(type) === undefined);
       if (unknown.length > 0) {
         return createErrorResult(
           `No such operator types: ${unknown.join(", ")}. ${TOOL_NAME_LIST_OPERATOR_TYPES} names the types that exist.`

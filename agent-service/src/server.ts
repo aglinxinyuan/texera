@@ -175,6 +175,7 @@ function getAgentInfo(agentId: string, agent: TexeraAgent): AgentInfo {
     toolTimeoutSeconds: Math.round(agentSettings.toolTimeoutMs / 1000),
     executionTimeoutMinutes: Math.round(agentSettings.executionTimeoutMs / 60000),
     disabledTools: Array.from(agentSettings.disabledTools),
+    disabledOperatorTypes: Array.from(agentSettings.disabledOperatorTypes),
     maxSteps: agentSettings.maxSteps,
   };
 
@@ -304,6 +305,7 @@ const agentsRouter = new Elysia({ prefix: "/agents" })
           toolTimeoutMs: settings.toolTimeoutSeconds ? settings.toolTimeoutSeconds * 1000 : undefined,
           executionTimeoutMs: settings.executionTimeoutMinutes ? settings.executionTimeoutMinutes * 60000 : undefined,
           disabledTools: settings.disabledTools ? new Set(settings.disabledTools) : undefined,
+          disabledOperatorTypes: settings.disabledOperatorTypes ? new Set(settings.disabledOperatorTypes) : undefined,
           maxSteps: settings.maxSteps,
         });
       }
@@ -324,6 +326,7 @@ const agentsRouter = new Elysia({ prefix: "/agents" })
             toolTimeoutSeconds: t.Optional(t.Number()),
             executionTimeoutMinutes: t.Optional(t.Number()),
             disabledTools: t.Optional(t.Array(t.String())),
+            disabledOperatorTypes: t.Optional(t.Array(t.String())),
             maxSteps: t.Optional(t.Integer({ minimum: 1, maximum: MAX_STEPS_LIMIT })),
           })
         ),
@@ -399,6 +402,7 @@ const agentsRouter = new Elysia({ prefix: "/agents" })
       toolTimeoutSeconds: Math.round(agentSettings.toolTimeoutMs / 1000),
       executionTimeoutMinutes: Math.round(agentSettings.executionTimeoutMs / 60000),
       disabledTools: Array.from(agentSettings.disabledTools),
+      disabledOperatorTypes: Array.from(agentSettings.disabledOperatorTypes),
       maxSteps: agentSettings.maxSteps,
     };
   })
@@ -428,6 +432,7 @@ const agentsRouter = new Elysia({ prefix: "/agents" })
         executionTimeoutMs:
           settings.executionTimeoutMinutes !== undefined ? settings.executionTimeoutMinutes * 60000 : undefined,
         disabledTools: settings.disabledTools ? new Set(settings.disabledTools) : undefined,
+        disabledOperatorTypes: settings.disabledOperatorTypes ? new Set(settings.disabledOperatorTypes) : undefined,
         maxSteps: settings.maxSteps,
       });
 
@@ -439,6 +444,7 @@ const agentsRouter = new Elysia({ prefix: "/agents" })
         toolTimeoutSeconds: Math.round(agentSettings.toolTimeoutMs / 1000),
         executionTimeoutMinutes: Math.round(agentSettings.executionTimeoutMs / 60000),
         disabledTools: Array.from(agentSettings.disabledTools),
+        disabledOperatorTypes: Array.from(agentSettings.disabledOperatorTypes),
         maxSteps: agentSettings.maxSteps,
       };
     },
@@ -451,6 +457,7 @@ const agentsRouter = new Elysia({ prefix: "/agents" })
         executionTimeoutMinutes: t.Optional(t.Number()),
         maxSteps: t.Optional(t.Integer({ minimum: 1, maximum: MAX_STEPS_LIMIT })),
         disabledTools: t.Optional(t.Array(t.String())),
+        disabledOperatorTypes: t.Optional(t.Array(t.String())),
       }),
     }
   );

@@ -69,6 +69,7 @@ export enum OperatorResultSerializationMode {
 export interface AgentSettings {
   systemPrompt: string;
   disabledTools: Set<string>;
+  disabledOperatorTypes: Set<string>;
   maxOperatorResultCharLimit: number;
   maxOperatorResultCellCharLimit: number;
   operatorResultSerializationMode: OperatorResultSerializationMode;
@@ -85,6 +86,7 @@ export const MAX_STEPS_LIMIT = 50;
 
 export const DEFAULT_AGENT_SETTINGS: Omit<AgentSettings, "systemPrompt"> = {
   disabledTools: new Set(),
+  disabledOperatorTypes: new Set(),
   maxOperatorResultCharLimit: 2000,
   maxOperatorResultCellCharLimit: 2000,
   operatorResultSerializationMode: OperatorResultSerializationMode.TSV,
@@ -122,6 +124,7 @@ export interface AgentSettingsApi {
   toolTimeoutSeconds?: number;
   executionTimeoutMinutes?: number;
   disabledTools?: string[];
+  disabledOperatorTypes?: string[];
   maxSteps?: number;
 }
 
@@ -150,5 +153,6 @@ export interface UpdateAgentSettingsRequest {
   toolTimeoutSeconds?: number;
   executionTimeoutMinutes?: number;
   disabledTools?: string[];
+  disabledOperatorTypes?: string[];
   maxSteps?: number;
 }
