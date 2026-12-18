@@ -36,7 +36,7 @@ class LoopEndOpDesc extends LoopOpDesc {
   override protected def operatorName: String = "LoopEnd"
 
   override protected def operatorDescription: String =
-    "Close a LoopStart body, accumulate output rows across trials, update loop variables in update(), and decide whether to repeat in checkCondition(). To expose a per-trial metric such as psnr to checkCondition(), use UDFOperatorV2 (process_tuple) and implement produce_state_on_finish(self, port: int) returning State({'psnr': self.psnr})."
+    "Close a LoopStart body, accumulate output rows across trials, update loop variables in update(), and decide whether to repeat in checkCondition(). To expose a per-trial metric such as score to checkCondition(), use UDFOperatorV2 (process_tuple) and implement produce_state_on_finish(self, port: int) returning State({'score': self.score})."
 
   override protected def reuseStorage: Boolean = true
 
